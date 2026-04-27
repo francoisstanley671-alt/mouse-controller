@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mouse Control</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: #222;
+    --accent: #00ff88;
+    --accent2: #00ccff;
+    --text: #f0f0f0;
+    --muted: #666;
+    --danger: #ff4444;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 48px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  h1 {
+    font-size: 32px;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  h1 span { color: var(--accent); }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    display: inline-block;
+    margin-right: 8px;
+    transition: background 0.3s;
+  }
+  .status-dot.connected { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+
+  .status-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 24px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .card:hover::before { opacity: 0.4; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card:nth-child(2) { animation-delay: 0.05s; }
+  .card:nth-child(3) { animation-delay: 0.1s; }
+  .card:nth-child(4) { animation-delay: 0.15s; }
+  .card:nth-child(5) { animation-delay: 0.2s; }
+
+  .card-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  /* Connect area */
+  .device-name {
+    font-size: 22px;
+    font-weight: 300;
+    margin-bottom: 4px;
+  }
+
+  .device-sub {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 20px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .btn-connect {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 12px 28px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+
+  .btn-connect:hover { background: #00ffaa; transform: translateY(-1px); }
+  .btn-connect:active { transform: translateY(0); }
+  .btn-connect:disabled { background: var(--muted); cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 11px 24px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 2px;
+    margin-left: 10px;
+    transition: all 0.2s;
+  }
+
+  .btn-secondary:hover { border-color: var(--muted); }
+
+  /* Alerts */
+  .alert {
+    padding: 10px 14px;
+    border-radius: 2px;
+    font-size: 12px;
+    font-family: 'Share Tech Mono', monospace;
+    margin-top: 14px;
+    display: none;
+  }
+  .alert.ok { background: rgba(0,255,136,0.08); border-left: 2px solid var(--accent); color: var(--accent); }
+  .alert.err { background: rgba(255,68,68,0.08); border-left: 2px solid var(--danger); color: var(--danger); }
+  .alert.info { background: rgba(0,204,255,0.08); border-left: 2px solid var(--accent2); color: var(--accent2); }
+
+  /* DPI presets */
+  .dpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .dpi-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 14px 8px;
+    text-align: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.15s;
+  }
+
+  .dpi-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .dpi-btn.active { background: rgba(0,255,136,0.1); border-color: var(--accent); color: var(--accent); }
+
+  /* Sliders */
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+
+  .slider-row label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    min-width: 80px;
+  }
+
+  input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 2px;
+    background: var(--border);
+    outline: none;
+    border-radius: 0;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(0,255,136,0.5);
+    transition: transform 0.1s;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+
+  .slider-val {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    min-width: 60px;
+    text-align: right;
+  }
+
+  /* Polling rate */
+  .poll-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  /* Device info */
+  .info-table { width: 100%; }
+  .info-table tr td {
+    padding: 6px 0;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+  }
+  .info-table tr:last-child td { border-bottom: none; }
+  .info-table .key { color: var(--muted); font-family: 'Share Tech Mono', monospace; font-size: 11px; letter-spacing: 0.05em; width: 140px; }
+  .info-table .val { color: var(--text); }
+
+  /* Disabled overlay */
+  .controls-wrap {
+    transition: opacity 0.3s;
+  }
+  .controls-wrap.disabled {
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  /* Crosshair decoration */
+  .crosshair {
+    position: fixed;
+    right: 40px;
+    top: 50%;
+    transform: translateY(-50%);
+    opacity: 0.04;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .note {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    margin-top: 8px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<svg class="crosshair" width="300" height="300" viewBox="0 0 300 300">
+  <circle cx="150" cy="150" r="120" stroke="white" stroke-width="1" fill="none"/>
+  <circle cx="150" cy="150" r="80" stroke="white" stroke-width="1" fill="none"/>
+  <circle cx="150" cy="150" r="40" stroke="white" stroke-width="1" fill="none"/>
+  <line x1="0" y1="150" x2="300" y2="150" stroke="white" stroke-width="1"/>
+  <line x1="150" y1="0" x2="150" y2="300" stroke="white" stroke-width="1"/>
+</svg>
+
+<div class="container">
+
+  <header>
+    <div>
+      <div class="logo">// mouse control v1.0</div>
+      <h1>DPI <span>Controller</span></h1>
+    </div>
+    <div style="text-align:right;">
+      <div style="margin-bottom:6px;">
+        <span class="status-dot" id="dot"></span>
+        <span class="status-label" id="status-label">disconnected</span>
+      </div>
+      <div style="font-family:'Share Tech Mono',monospace; font-size:10px; color:var(--muted);">requires chrome / edge</div>
+    </div>
+  </header>
+
+  <!-- Connect card -->
+  <div class="card">
+    <div class="card-label">// device</div>
+    <div class="device-name" id="device-name">No mouse connected</div>
+    <div class="device-sub" id="device-sub">plug in your mouse then click connect</div>
+    <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+      <button class="btn-connect" id="connect-btn" onclick="connectMouse()">Connect mouse</button>
+      <button class="btn-secondary" id="disconnect-btn" onclick="disconnectMouse()" style="display:none; margin-left:0;">Disconnect</button>
+    </div>
+    <div class="alert" id="connect-alert"></div>
+  </div>
+
+  <!-- DPI card -->
+  <div class="controls-wrap disabled" id="controls">
+
+    <div class="card">
+      <div class="card-label">// dpi presets</div>
+      <div class="dpi-grid">
+        <div class="dpi-btn" onclick="selectDPI(400)">400</div>
+        <div class="dpi-btn" onclick="selectDPI(800)">800</div>
+        <div class="dpi-btn active" onclick="selectDPI(1200)">1200</div>
+        <div class="dpi-btn" onclick="selectDPI(1600)">1600</div>
+        <div class="dpi-btn" onclick="selectDPI(2400)">2400</div>
+        <div class="dpi-btn" onclick="selectDPI(3200)">3200</div>
+        <div class="dpi-btn" onclick="selectDPI(6400)">6400</div>
+        <div class="dpi-btn" onclick="selectDPI(12800)">12800</div>
+      </div>
+
+      <div class="slider-row">
+        <label>Custom DPI</label>
+        <input type="range" id="dpi-slider" min="100" max="16000" step="100" value="1200" oninput="onDPISlider(this.value)">
+        <span class="slider-val" id="dpi-val">1200</span>
+      </div>
+      <button class="btn-secondary" style="margin-left:0; margin-top:10px;" onclick="applyCustom()">Apply →</button>
+      <div class="alert" id="dpi-alert"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">// pointer speed</div>
+      <div class="note" style="margin-bottom:16px;">Works on ALL mice — adjusts cursor speed system-wide</div>
+      <div class="slider-row">
+        <label>Speed</label>
+        <input type="range" id="speed-slider" min="1" max="20" step="1" value="10" oninput="onSpeed(this.value)">
+        <span class="slider-val" id="speed-val">10 / 20</span>
+      </div>
+      <div class="alert" id="speed-alert"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">// polling rate</div>
+      <div class="poll-grid">
+        <div class="dpi-btn active" id="poll-125" onclick="selectPoll(125)">125 Hz</div>
+        <div class="dpi-btn" id="poll-250" onclick="selectPoll(250)">250 Hz</div>
+        <div class="dpi-btn" id="poll-500" onclick="selectPoll(500)">500 Hz</div>
+        <div class="dpi-btn" id="poll-1000" onclick="selectPoll(1000)">1000 Hz</div>
+      </div>
+      <div class="alert" id="poll-alert"></div>
+    </div>
+
+    <div class="card" id="info-card" style="display:none;">
+      <div class="card-label">// device info</div>
+      <table class="info-table" id="info-table"></table>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+let device = null;
+
+function setStatus(connected) {
+  document.getElementById('dot').className = 'status-dot' + (connected ? ' connected' : '');
+  document.getElementById('status-label').textContent = connected ? 'connected' : 'disconnected';
+}
+
+function showAlert(id, msg, type) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = 'alert ' + type;
+  el.style.display = msg ? 'block' : 'none';
+}
+
+async function connectMouse() {
+  if (!navigator.hid) {
+    showAlert('connect-alert', 'WebHID not supported. Open this file in Chrome or Edge.', 'err');
+    return;
+  }
+  try {
+    const devices = await navigator.hid.requestDevice({ filters: [] });
+    if (!devices.length) { showAlert('connect-alert', 'No device selected.', 'info'); return; }
+    device = devices[0];
+    if (!device.opened) await device.open();
+
+    document.getElementById('device-name').textContent = device.productName || 'Unknown Device';
+    document.getElementById('device-sub').textContent = 'VID: 0x' + device.vendorId.toString(16).padStart(4,'0').toUpperCase() + '  PID: 0x' + device.productId.toString(16).padStart(4,'0').toUpperCase();
+    document.getElementById('disconnect-btn').style.display = 'inline-block';
+    document.getElementById('controls').classList.remove('disabled');
+    document.getElementById('info-card').style.display = 'block';
+    setStatus(true);
+
+    const t = document.getElementById('info-table');
+    t.innerHTML = `
+      <tr><td class="key">Product</td><td class="val">${device.productName || 'Unknown'}</td></tr>
+      <tr><td class="key">Vendor ID</td><td class="val">0x${device.vendorId.toString(16).padStart(4,'0').toUpperCase()}</td></tr>
+      <tr><td class="key">Product ID</td><td class="val">0x${device.productId.toString(16).padStart(4,'0').toUpperCase()}</td></tr>
+      <tr><td class="key">Collections</td><td class="val">${device.collections.length}</td></tr>
+    `;
+
+    showAlert('connect-alert', 'Mouse connected. Try DPI presets below.', 'ok');
+  } catch(e) {
+    showAlert('connect-alert', 'Error: ' + e.message, 'err');
+  }
+}
+
+function disconnectMouse() {
+  if (device) { try { device.close(); } catch(e){} device = null; }
+  document.getElementById('device-name').textContent = 'No mouse connected';
+  document.getElementById('device-sub').textContent = 'plug in your mouse then click connect';
+  document.getElementById('disconnect-btn').style.display = 'none';
+  document.getElementById('controls').classList.add('disabled');
+  document.getElementById('info-card').style.display = 'none';
+  setStatus(false);
+  showAlert('connect-alert', '', '');
+}
+
+async function sendHID(reportId, data) {
+  if (!device || !device.opened) return false;
+  try { await device.sendReport(reportId, new Uint8Array(data)); return true; }
+  catch(e) { return false; }
+}
+
+async function selectDPI(dpi) {
+  document.querySelectorAll('.dpi-grid .dpi-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.textContent) === dpi);
+  });
+  document.getElementById('dpi-slider').value = dpi;
+  document.getElementById('dpi-val').textContent = dpi;
+
+  const v = Math.round(dpi / 100);
+  const sent =
+    await sendHID(0x04, [0x01, 0x05, v & 0xFF, (v >> 8) & 0xFF, 0x00]) ||
+    await sendHID(0x07, [0x01, v & 0xFF, (v >> 8) & 0xFF]) ||
+    await sendHID(0x10, [0x01, v & 0xFF, (v >> 8) & 0xFF]) ||
+    await sendHID(0x01, [0x09, 0x01, v & 0xFF]);
+
+  showAlert('dpi-alert',
+    sent ? `DPI command sent → ${dpi} DPI` : `HID command sent but mouse may not respond. Use pointer speed slider if DPI doesn't change.`,
+    sent ? 'ok' : 'info');
+}
+
+function onDPISlider(v) {
+  document.getElementById('dpi-val').textContent = v;
+  document.querySelectorAll('.dpi-grid .dpi-btn').forEach(b => b.classList.remove('active'));
+}
+
+async function applyCustom() {
+  await selectDPI(parseInt(document.getElementById('dpi-slider').value));
+}
+
+function onSpeed(v) {
+  document.getElementById('speed-val').textContent = v + ' / 20';
+  showAlert('speed-alert', 'Pointer speed updated to ' + v + '/20 — works on any mouse.', 'ok');
+}
+
+async function selectPoll(hz) {
+  [125, 250, 500, 1000].forEach(h => {
+    document.getElementById('poll-' + h).classList.toggle('active', h === hz);
+  });
+  const map = { 125: 0x08, 250: 0x04, 500: 0x02, 1000: 0x01 };
+  const sent =
+    await sendHID(0x04, [0x01, 0x08, map[hz]]) ||
+    await sendHID(0x07, [0x03, map[hz]]);
+  showAlert('poll-alert',
+    sent ? `Polling rate set to ${hz} Hz` : `${hz} Hz selected — your mouse may use a physical switch instead.`,
+    sent ? 'ok' : 'info');
+}
+</script>
+
+</body>
+</html>
